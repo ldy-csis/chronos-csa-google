@@ -79,7 +79,7 @@ PROJECT_NAME="CSIS-CSA-Resources"
 SA_ACCOUNT_ID="csis-csa-collector"
 DEFAULT_BASE_URL="https://csa.cs-staging.csis.com"
 DEPLOY_CERTIFICATE_FILE="deploy-certificate.pem"
-DEPLOY_KEY_ID="170637f07a31b92389eeadeaaf0267ffc326fe62"
+DEPLOY_KEY_ID="f5bcc49f439981b47f5557123293f4bf52c36ea0"
 DEPLOY_CONFIG_FILE=".deploy_config"
 
 GCP_SERVICES=(
