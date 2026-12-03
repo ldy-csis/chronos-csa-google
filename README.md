@@ -19,7 +19,7 @@ Authentication uses the uploaded certificate key, not a workload identity pool o
   - Enable APIs, create service accounts, list service account keys, and upload service account public keys.
   - Disable enforcement of `constraints/iam.disableServiceAccountKeyUpload` on the CSA project when the expected key is absent.
   - Create or update organization custom roles and add organization IAM policy bindings.
-- A Google Workspace Super Admin email address. Super Admin access is required to configure Domain-Wide Delegation if Workspace collection is wanted.
+- If Workspace collection is wanted: Super Admin access to configure Domain-Wide Delegation, and the email address of a Google Workspace Super Admin. The script asks for the address only after you confirm that delegation is configured.
 
 The script checks both application-default credentials and the active `gcloud` account, prompting for `gcloud auth application-default login` and `gcloud auth login` when needed.
 
@@ -30,18 +30,18 @@ The script checks both application-default credentials and the active `gcloud` a
    bash deploy.sh <COLLECTOR_ID>
    ```
 
-2. **Provide the Super Admin email and select your organization** when prompted. Then choose **Create a new project (recommended)** or **Select an existing project**. Existing project choices include accessible active projects directly under the organization or in its folders. Review the deployment summary, including the project ID, and type `yes` to create or update resources.
+2. **Select your organization** when prompted. Then choose **Create a new project (recommended)** or **Select an existing project**. Existing project choices include accessible active projects directly under the organization or in its folders. Review the deployment summary, including the project ID, and type `yes` to create or update resources.
 
 3. **Configure Google Workspace Domain-Wide Delegation** if Workspace collection is wanted:
    - Open [Domain-Wide Delegation](https://admin.google.com/ac/owl/domainwidedelegation).
    - Add a client using the service account client ID and the exact comma-separated OAuth scopes printed by the script.
-   - Return to the script and answer `yes` once configured, or `no` to finish without Workspace delegation.
+   - Return to the script and answer `yes` once configured, then enter the Super Admin email address, or answer `no` to finish without Workspace delegation and without a Super Admin.
 
 3. **Choose project access** when prompted: **All projects (organization-wide access)** binds the audit role on the organization, as before. **Selected projects** lists the organization's accessible active projects; enter the numbers of the projects to grant, and the role is bound on each of those projects only. Organization-level permissions in the role (for example `resourcemanager.organizations.get`) have no effect on a project-level binding, so organization-wide findings are not collected in this mode.
 
 The script submits the collector ID, project number, organization name, service account email, and uploaded key ID to `https://csa.cs-staging.csis.com/<COLLECTOR_ID>/Google/api/submit/`. The Super Admin email is included only when delegation is confirmed.
 
-After deployment is approved, `.deploy_config` saves `COLLECTOR_ID`, `SUPER_ADMIN_EMAIL`, `SELECTED_ORG_ID`, `ACCESS_MODE` (`all` or `selected`), and `ACCESS_PROJECT_IDS` (space-separated, for `selected`) in the current directory. Once the project is active, it also saves `PROJECT_ID` so later runs reuse it without prompting for a project again. You can also supply `PROJECT_ID` through the environment. Later runs load this file, and its values take precedence over environment variables and the collector ID argument. Edit or remove it before deploying for a different collector, organization, or project. Do not commit this local configuration.
+After deployment is approved, `.deploy_config` saves `COLLECTOR_ID`, `SUPER_ADMIN_EMAIL` (if already set), `SELECTED_ORG_ID`, `ACCESS_MODE` (`all` or `selected`), and `ACCESS_PROJECT_IDS` (space-separated, for `selected`) in the current directory. Once the project is active, it also saves `PROJECT_ID` so later runs reuse it without prompting for a project again, and it saves `SUPER_ADMIN_EMAIL` once entered after delegation is confirmed. You can also supply `PROJECT_ID` through the environment. Later runs load this file, and its values take precedence over environment variables and the collector ID argument. Edit or remove it before deploying for a different collector, organization, or project. Do not commit this local configuration.
 
 ## Deployment Safeguards
 

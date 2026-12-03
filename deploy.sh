@@ -120,6 +120,9 @@ run.services.list,\
 run.workerpools.list,\
 securitycenter.findings.list,\
 serviceusage.services.list,\
+storage.buckets.get,\
+storage.buckets.getIamPolicy,\
+storage.buckets.getIpFilter,\
 storage.buckets.list,\
 storage.objects.list,\
 storage.hmacKeys.list"
@@ -186,25 +189,6 @@ if [ -z "$COLLECTOR_ID" ]; then
     COLLECTOR_ID="$1"
 fi
 echo "-> Collector ID set to: '$COLLECTOR_ID'"
-
-# 2. Get Super Admin Email
-echo ""
-echo "===================================================="
-echo " Google Workspace Super Admin"
-echo "===================================================="
-echo "A list of admins can be found in the Google Admin Console under 'Directory' -> 'Users' -> 'Admin roles'."
-echo "https://admin.google.com/ac/roles/75874321289921097/admins?journey=45"
-if [ -z "$SUPER_ADMIN_EMAIL" ]; then
-    read -p "Enter the Google Workspace Super Admin email address: " SUPER_ADMIN_EMAIL
-    if [ -z "$SUPER_ADMIN_EMAIL" ]; then
-        echo "ERROR: Super Admin email cannot be empty."
-        exit 1
-    fi
-
-    echo "-> Super Admin email set to: '$SUPER_ADMIN_EMAIL'"
-else
-    echo "Using SUPER_ADMIN_EMAIL from environment: '$SUPER_ADMIN_EMAIL'"
-fi
 
 if [ -z "$SELECTED_ORG_ID" ]; then
     # 3. Select Organization
@@ -634,6 +618,26 @@ fi
 echo ""
 
 if [[ "$DWD_CONFIRM" == "yes" ]]; then
+    # The Super Admin is only used to impersonate through Domain-Wide Delegation, so ask for it only now.
+    echo "===================================================="
+    echo " Google Workspace Super Admin"
+    echo "===================================================="
+    echo "A list of admins can be found in the Google Admin Console under 'Directory' -> 'Users' -> 'Admin roles'."
+    echo "https://admin.google.com/ac/roles/75874321289921097/admins?journey=45"
+    if [ -z "$SUPER_ADMIN_EMAIL" ]; then
+        while [ -z "$SUPER_ADMIN_EMAIL" ]; do
+            read -r -p "Enter the Google Workspace Super Admin email address: " SUPER_ADMIN_EMAIL || exit 1
+            if [ -z "$SUPER_ADMIN_EMAIL" ]; then
+                echo "ERROR: Super Admin email cannot be empty."
+            fi
+        done
+        printf 'export SUPER_ADMIN_EMAIL="%s"\n' "$SUPER_ADMIN_EMAIL" >> "$DEPLOY_CONFIG_FILE"
+        echo "-> Super Admin email set to: '$SUPER_ADMIN_EMAIL'"
+    else
+        echo "Using saved or environment SUPER_ADMIN_EMAIL: '$SUPER_ADMIN_EMAIL'"
+    fi
+    echo ""
+
     PAYLOAD="{
       \"collectorId\": \"$COLLECTOR_ID\",
       \"projectNumber\": \"$PROJECT_NUM\",
@@ -652,9 +656,13 @@ else
     }"
 fi
 
-curl -X POST "$DEFAULT_BASE_URL/$COLLECTOR_ID/Google/api/submit/" \
+if ! curl --fail-with-body --silent --show-error --max-time 60 -X POST "$DEFAULT_BASE_URL/$COLLECTOR_ID/Google/api/submit/" \
   -H "Content-Type: application/json" \
-  -d "$PAYLOAD"
+  -d "$PAYLOAD"; then
+    echo ""
+    echo "ERROR: Could not submit the deployment to CSIS. Please re-run the script or contact CSIS."
+    exit 1
+fi
 
 echo ""
 echo "Deployment complete! You can now close this terminal."
